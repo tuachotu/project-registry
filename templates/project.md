@@ -1,7 +1,28 @@
-# [Public project name]
+---
+name: null
+slug: null
+status: null
+category: null
+summary: null
+website: null
+app_store: null
+open_to_collaboration: null
+repositories: []
+last_updated: null
+---
 
-[Describe the project’s purpose in one sentence using publicly confirmed information.]
+# [Project name]
 
-## Public documentation
+[Describe the audience, problem and purpose.]
 
-[Link to the public source that confirms the description.]
+## Current capabilities
+
+[Describe verified behavior and identify any gaps.]
+
+## Technology stack
+
+[List confirmed platforms and technologies. Link verified public repositories by role.]
+
+## Future direction
+
+[Explain founder priorities and collaboration opportunities. Link public product pages.]
