@@ -1,0 +1,45 @@
+name: Publish portfolio
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'projects/*.md'
+      - '!projects/README.md'
+      - scripts/generate-portfolio.py
+      - .github/workflows/publish-portfolio.yml
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected && github.repository == 'tuachotu/project-registry'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+      REGION: ${{ vars.AWS_REGION }}
+      BUCKET: ${{ vars.PORTFOLIO_BUCKET }}
+      OBJECT_KEY: ${{ vars.PORTFOLIO_OBJECT_KEY }}
+    steps:
+      - name: Check destination before authentication
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$ROLE_ARN" =~ ^arn:aws:iam::[0-9]{12}:role/.+$ ]]
+          [[ "$REGION" =~ ^[a-z0-9-]+$ ]]
+          [[ "$BUCKET" =~ ^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$ ]]
+          [[ "$OBJECT_KEY" == "homepage/data/projects.json" ]]
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: "python3 -m pip install --only-binary=:all: PyYAML==6.0.3"
+      - run: python3 scripts/generate-portfolio.py
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.REGION }}
+          role-duration-seconds: 900
+      - name: Upload portfolio JSON
+        run: aws s3api put-object --bucket "$BUCKET" --key "$OBJECT_KEY" --body projects.json --content-type application/json
