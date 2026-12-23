@@ -1,4 +1,4 @@
-name: Publish portfolio
+name: Publish portfolio to GitHub Pages
 on:
   push:
     branches: [main]
@@ -10,36 +10,58 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: portfolio-pages
+  cancel-in-progress: false
+
 jobs:
-  publish:
+  build:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected && github.repository == 'tuachotu/project-registry'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      id-token: write
-    env:
-      ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
-      REGION: ${{ vars.AWS_REGION }}
-      BUCKET: ${{ vars.PORTFOLIO_BUCKET }}
-      OBJECT_KEY: ${{ vars.PORTFOLIO_OBJECT_KEY }}
+    outputs:
+      digest: ${{ steps.package.outputs.digest }}
     steps:
-      - name: Check destination before authentication
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "$ROLE_ARN" =~ ^arn:aws:iam::[0-9]{12}:role/.+$ ]]
-          [[ "$REGION" =~ ^[a-z0-9-]+$ ]]
-          [[ "$BUCKET" =~ ^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$ ]]
-          [[ "$OBJECT_KEY" == "homepage/data/projects.json" ]]
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - run: "python3 -m pip install --only-binary=:all: PyYAML==6.0.3"
-      - run: python3 scripts/generate-portfolio.py
-      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+      - run: python3 scripts/test_portfolio.py
+      - id: package
+        run: |
+          python3 scripts/generate-portfolio.py
+          mkdir public
+          mv projects.json public/
+          echo "digest=$(sha256sum public/projects.json | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
-          role-to-assume: ${{ env.ROLE_ARN }}
-          aws-region: ${{ env.REGION }}
-          role-duration-seconds: 900
-      - name: Upload portfolio JSON
-        run: aws s3api put-object --bucket "$BUCKET" --key "$OBJECT_KEY" --body projects.json --content-type application/json
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - name: Verify published bytes and cross-origin access
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          url="${PAGE_URL%/}/projects.json?revision=$GITHUB_SHA"
+          for attempt in {1..12}; do
+            if curl -fsS --max-time 10 -H 'Origin: https://vikrant.info' -D headers -o response "$url" &&
+               grep -Eiq '^access-control-allow-origin:[[:space:]]*(\*|https://vikrant\.info)[[:space:]]*$' headers &&
+               test "$DIGEST" = "$(sha256sum response | cut -d " " -f1)"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
