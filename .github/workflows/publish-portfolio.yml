@@ -5,6 +5,7 @@ on:
     paths:
       - 'projects/*.md'
       - '!projects/README.md'
+      - 'shared-components/README.md'
       - scripts/generate-portfolio.py
       - .github/workflows/publish-portfolio.yml
 

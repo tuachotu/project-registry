@@ -36,6 +36,22 @@ class PortfolioTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     generate(self.folder)
 
+    def test_shared_registry(self):
+        entries = json.loads(generate(Path("projects"), Path("shared-components/README.md")))
+        url = "https://github.com/tuachotu/storyscout-llm-client"
+        matches = [item for item in entries if url in item["repositories"]]
+        self.assertEqual(len(matches), 1)
+        self.assertEqual(matches[0]["category"], "shared-engineering-component")
+        self.assertNotIn("Planned consumer", matches[0]["summary"])
+
+    def test_shared_validation(self):
+        self.path.write_text(self.source)
+        shared = self.folder / "components.txt"
+        for url in ("javascript:bad", "https://github.com/tuachotu/CyberSuper"):
+            shared.write_text(f"## [Example]({url})\nSummary")
+            with self.assertRaises(ValueError):
+                generate(self.folder, shared)
+
     def test_duplicate(self):
         self.path.write_text(self.source)
         (self.folder / "second.md").write_text(self.source)
