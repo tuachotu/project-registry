@@ -12,3 +12,5 @@
 The founder sets each project’s status and future direction. Released projects can still welcome contributors.
 
 See the [project template](templates/project.md) and [working agreements](AGENTS.md).
+
+Find reusable libraries in [Shared engineering components](shared-components/README.md).
