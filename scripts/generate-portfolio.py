@@ -58,7 +58,22 @@ def profile(path):
     return {key: data[key] for key in PUBLIC}
 
 
-def generate(folder):
+def shared_components(path, used):
+    require(not path.is_symlink(), "unexpected symlink")
+    sections = re.split(r"^## ", path.read_text(encoding="utf-8"), flags=re.M)
+    for section in sections[1:]:
+        heading, _, body = section.partition("\n")
+        match = re.fullmatch(r"\[([^\]]+)\]\((https://github\.com/[\w-]+/[\w.-]+)\)", heading)
+        require(match and body.strip(), "invalid shared component")
+        name, url = match.groups()
+        public_url(url)
+        require(name.strip() and url.lower() not in used, "invalid or duplicate component")
+        used.add(url.lower())
+        yield {"category": "shared-engineering-component", "name": name,
+               "summary": body.strip().splitlines()[0], "repositories": [url]}
+
+
+def generate(folder, shared=None):
     projects = {}
     for path in sorted(folder.glob("*.md")):
         if path.name == "README.md":
@@ -73,8 +88,12 @@ def generate(folder):
             reason = "invalid YAML" if isinstance(error, yaml.YAMLError) else str(error)
             raise ValueError(f"{path}: {reason}") from None
     require(projects, "no profiles found")
-    return json.dumps(list(projects.values()), ensure_ascii=False, indent=2) + "\n"
+    entries = list(projects.values())
+    if shared is not None:
+        used = {url.rstrip("/").lower() for item in entries for url in item["repositories"]}
+        entries.extend(shared_components(shared, used))
+    return json.dumps(entries, ensure_ascii=False, indent=2) + "\n"
 
 
 if __name__ == "__main__":
-    Path("projects.json").write_text(generate(Path("projects")), encoding="utf-8")
+    Path("projects.json").write_text(generate(Path("projects"), Path("shared-components/README.md")), encoding="utf-8")

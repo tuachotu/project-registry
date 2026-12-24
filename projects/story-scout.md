@@ -14,8 +14,7 @@ repositories:
   - https://github.com/tuachotu/storyscout-recording-service
   - https://github.com/tuachotu/storyscout-backend-transcribe
   - https://github.com/tuachotu/storyscout-editor-service
-  - https://github.com/tuachotu/storyscout-llm-client
-last_updated: "2026-12-15"
+last_updated: "2026-12-24"
 ---
 
 # StoryScout
@@ -38,7 +37,6 @@ React and TypeScript for the web, Swift for iOS, Kotlin and Jetpack Compose for 
 - [Recording service](https://github.com/tuachotu/storyscout-recording-service)
 - [Transcription service](https://github.com/tuachotu/storyscout-backend-transcribe)
 - [Transcript editor](https://github.com/tuachotu/storyscout-editor-service)
-- [Language model client](https://github.com/tuachotu/storyscout-llm-client)
 
 ## Future direction
 
