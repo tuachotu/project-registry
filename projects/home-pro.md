@@ -12,7 +12,7 @@ repositories:
   - https://github.com/tuachotu/homeProWebiste
   - https://github.com/tuachotu/homepro-backend-scala
   - https://github.com/tuachotu/home-pro-db-schema
-last_updated: "2026-12-15"
+last_updated: "2026-12-31"
 ---
 
 # HomePro
@@ -21,16 +21,26 @@ Homeowners often have to choose a specialist before they know what is wrong. Hom
 
 ## Current capabilities
 
-The iOS beta supports account sign-in and home photo uploads. The website introduces the service to homeowners.
+The iOS beta supports account sign-in and home photo uploads. The public website introduces the service and links to the waitlist.
+
+### Web application
+
+On December 31, 2026, HomePro merged [administrator onboarding](https://github.com/tuachotu/homeProWebiste/pull/2) and [unified home access](https://github.com/tuachotu/homeProWebiste/pull/3) into the frontend’s main branch. Production deployment is unverified.
+
+The homepage pairs the HomePro introduction and waitlist link with Firebase sign-in. Homeowners can register and view their own homes. Administrators can register homeowners and homes, then manage homes assigned to them. Registering a home for someone else does not automatically assign it to the administrator.
+
+Both roles share inventory and photo management. Labeled fields capture appliance, utility control and room details. Other item types accept plain text. The Emergency Items button stays visible while scrolling and opens the selected home’s flagged items with available photos and locations.
+
+The build, lint checks and [browser tests with simulated responses](https://github.com/tuachotu/homeProWebiste/blob/b51a86d97d3f01c81747216fc7977bf19a9366b7/tasks/031-admin.md) passed. Live sign-in and persistent uploads remain unverified. Home-specific support requests and property metadata retrieval need backend support. Local API checks also found cross-origin restrictions on browser deletion and requests from the production website.
 
 ## Technology stack
 
-SwiftUI and Firebase on iOS, React and TypeScript on the web, Scala 3 with Akka HTTP and PostgreSQL on the server.
+SwiftUI and Firebase on iOS, React, TypeScript and Firebase Authentication on the web, Scala 3 with Akka HTTP and PostgreSQL on the server.
 
 ## Public repositories
 
 - [iOS app](https://github.com/tuachotu/HomeProIphoneApp)
-- [Website](https://github.com/tuachotu/homeProWebiste)
+- [Web application](https://github.com/tuachotu/homeProWebiste)
 - [Backend](https://github.com/tuachotu/homepro-backend-scala)
 - [Database migrations](https://github.com/tuachotu/home-pro-db-schema)
 
